@@ -19,10 +19,13 @@ fn main() {
     } else {
         64 * 1024 * 1024
     };
-    let result = std::thread::Builder::new()
-        .stack_size(stack_size)
-        .spawn(process)
-        .and_then(|handle| handle.join().map_err(|_| std::io::Error::other("worker thread panicked")));
+    let result = match std::thread::Builder::new().stack_size(stack_size).spawn(process) {
+        Ok(handle) => match handle.join() {
+            Ok(process_res) => process_res,
+            Err(_) => Err("worker thread panicked".to_string()),
+        },
+        Err(e) => Err(e.to_string()),
+    };
     if let Err(e) = result {
         eprintln!("Error: {}.", e);
         std::process::exit(1);
